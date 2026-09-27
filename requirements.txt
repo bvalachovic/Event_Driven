@@ -1,0 +1,8 @@
+fastapi==0.141.1
+uvicorn[standard]==0.53.0
+aiokafka==0.14.0
+sse-starlette==3.4.11
+jinja2==3.1.6
+httpx==0.28.1
+pydantic==2.13.5
+python-multipart==0.0.32

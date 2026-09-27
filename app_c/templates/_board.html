@@ -1,0 +1,30 @@
+{#
+  The whole board, rendered as one fragment.
+
+  The stream sends this entire block on every change rather than a "row added"
+  or "row removed" instruction. That means a browser that missed a message, or
+  connected five minutes late, still ends up with exactly the right board --
+  the server sends state, not diffs, and the newest message always wins.
+#}
+{% if not tasks %}
+  <p class="empty">No open tasks.</p>
+{% else %}
+  <table class="board">
+    <thead>
+      <tr>
+        <th>Task</th>
+        <th>Assignee</th>
+        <th>Assigned</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for task in tasks %}
+        <tr>
+          <td>{{ task.name }}</td>
+          <td><span class="pill">{{ display_name(task.assignee) }}</span></td>
+          <td>{{ task.created_at }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endif %}

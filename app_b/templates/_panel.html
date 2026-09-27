@@ -1,0 +1,37 @@
+{#
+  The contents of the bell dropdown. Fetched from App B's backend, which asks
+  the API for Person 2's open tasks -- an ordinary request/response read, not
+  an event. Only the bell is event-driven.
+#}
+{% if error %}
+  <p class="empty msg--error">Could not load tasks: {{ error }}</p>
+{% elif not tasks %}
+  <p class="empty">You're all caught up.</p>
+{% else %}
+  <ul class="task-list">
+    {% for task in tasks %}
+      <li class="task">
+        <span class="task__name">
+          {{ task.name }}
+          <span class="task__meta">assigned {{ task.created_at }}</span>
+        </span>
+        {#
+          On success the server returns an empty 200. An empty body with an
+          outerHTML swap removes the target, so this <li> disappears.
+
+          Note what is deliberately missing: nothing here touches the badge.
+          The count changes a moment later, when the notifier consumes the
+          `task.completed` event this click produced and pushes a new bell
+          down the SSE stream. The click and the badge are connected only
+          through Kafka.
+        #}
+        <button type="button" class="btn btn--quiet"
+                hx-post="/tasks/{{ task.task_id }}/complete"
+                hx-target="closest li"
+                hx-swap="outerHTML">
+          Mark done
+        </button>
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}

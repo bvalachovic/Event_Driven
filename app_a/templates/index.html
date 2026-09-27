@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>App A &middot; Assign a task</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/htmx.min.js"></script>
+</head>
+<body>
+  <nav class="nav">
+    <span class="nav__brand">App A</span>
+    <span class="nav__who">Signed in as {{ current_user_name }}</span>
+  </nav>
+
+  <main class="page">
+    <h1>Assign a task</h1>
+    <p class="subtitle">
+      Submitting this form posts to App A's own backend, which calls the API.
+      The API writes the task and publishes a <code>task.assigned</code> event.
+      App A never hears what happens next.
+    </p>
+
+    <div class="card">
+      {% include "_form.html" %}
+    </div>
+
+    <p class="hint">
+      Watch <a href="http://localhost:8002" target="_blank">App B</a> (the bell) and
+      <a href="http://localhost:8004" target="_blank">App C</a> (the board) react.
+      Every event is visible in the <a href="http://localhost:8080" target="_blank">Kafka UI</a>.
+    </p>
+  </main>
+</body>
+</html>

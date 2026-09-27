@@ -1,0 +1,29 @@
+{#
+  The whole form region, re-rendered on every submit.
+
+  The form targets its own wrapper with outerHTML, so a successful submit
+  replaces this block with a freshly rendered (and therefore empty) copy plus
+  the confirmation line. That is why there is no "reset the form" JavaScript.
+#}
+<div id="assign-form">
+  <form hx-post="/submit" hx-target="#assign-form" hx-swap="outerHTML">
+    <div class="field">
+      <label for="name">Task</label>
+      <input type="text" id="name" name="name" placeholder="Review Q3 report" autocomplete="off" autofocus>
+    </div>
+
+    <div class="field">
+      <label for="assignee">Assign to</label>
+      <select id="assignee" name="assignee">
+        {% for user_id, user_name in users.items() %}
+          <option value="{{ user_id }}" {% if user_id == 'person2' %}selected{% endif %}>{{ user_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <button type="submit" class="btn">Assign task</button>
+  </form>
+
+  {% if message %}<p class="msg msg--ok">{{ message }}</p>{% endif %}
+  {% if error %}<p class="msg msg--error">{{ error }}</p>{% endif %}
+</div>

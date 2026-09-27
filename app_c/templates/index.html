@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>App C &middot; Open tasks</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/htmx.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/ext/hx-sse.min.js"></script>
+</head>
+<body>
+  <nav class="nav">
+    <span class="nav__brand">App C</span>
+    <span class="nav__who">consumer group <code>task-board</code></span>
+  </nav>
+
+  <main class="page">
+    <h1>Open tasks</h1>
+    <p class="subtitle">
+      Every open task, for everyone. This page was added after the rest of the
+      system was already running, and nothing else had to change to make room
+      for it.
+    </p>
+
+    {# Same origin as the page, so no CORS here -- unlike App B's bell, which
+       reaches across to the notifier on another port. #}
+    <div class="card" id="board"
+         hx-sse:connect="/stream"
+         hx-target="this"
+         hx-swap="innerHTML">
+      {% include "_board.html" %}
+    </div>
+
+    <p class="hint">
+      Assign a task in <a href="http://localhost:8001" target="_blank">App A</a>: a row
+      appears here and the bell in <a href="http://localhost:8002" target="_blank">App B</a>
+      lights up, from the same single event.
+    </p>
+  </main>
+</body>
+</html>

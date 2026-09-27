@@ -1,0 +1,307 @@
+/* One stylesheet for all three UIs. Plain CSS, custom properties, no build step. */
+
+:root {
+  --bg: #11131a;
+  --surface: #1a1d27;
+  --surface-2: #232734;
+  --border: #2f3445;
+  --text: #e6e8ef;
+  --muted: #9aa1b4;
+  --accent: #6c8cff;
+  --gold: #ffc23d;
+  --gold-dim: #8a6a16;
+  --danger: #ff6b6b;
+  --ok: #4ade80;
+  --radius: 10px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+a { color: var(--accent); }
+
+/* --- nav ------------------------------------------------------------------ */
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1.25rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.nav__brand {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.nav__who {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.nav__right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* --- page ----------------------------------------------------------------- */
+
+.page {
+  max-width: 44rem;
+  margin: 2.5rem auto;
+  padding: 0 1.25rem;
+}
+
+h1 { font-size: 1.5rem; margin: 0 0 0.25rem; }
+
+.subtitle { color: var(--muted); margin: 0 0 1.75rem; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+}
+
+/* --- forms ---------------------------------------------------------------- */
+
+.field { margin-bottom: 1rem; }
+
+label {
+  display: block;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-bottom: 0.35rem;
+}
+
+input[type="text"], select {
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+}
+
+input[type="text"]:focus, select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.btn {
+  padding: 0.6rem 1rem;
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  color: #0b0d14;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn:hover { filter: brightness(1.1); }
+
+.btn--quiet {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 500;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.85rem;
+}
+
+.btn--quiet:hover { background: var(--surface-2); filter: none; }
+
+/* --- messages ------------------------------------------------------------- */
+
+.msg { margin-top: 1rem; font-size: 0.9rem; min-height: 1.3rem; }
+.msg--ok { color: var(--ok); }
+.msg--error { color: var(--danger); }
+
+/* --- bell ----------------------------------------------------------------- */
+
+/* The container the SSE stream swaps into. Sized so the nav bar does not
+   jump between the empty and populated states. */
+#bell-slot {
+  position: relative;
+  width: 40px;
+  height: 40px;
+}
+
+.bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  anchor-name: --bell;
+}
+
+.bell:hover { background: var(--surface-2); }
+
+.bell__icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 150ms ease, fill 150ms ease;
+}
+
+/* One or more open tasks: gold and filled. */
+.bell--ringing .bell__icon {
+  stroke: var(--gold);
+  fill: color-mix(in srgb, var(--gold) 22%, transparent);
+}
+
+.bell__badge {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  background: var(--gold);
+  color: #2a1e00;
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* --- task panel (native popover) ------------------------------------------ */
+
+.panel {
+  /* The UA stylesheet gives [popover] `inset: 0; margin: auto`, which centres
+     it on screen. Clear that, then pin the panel under the bell. */
+  position: absolute;
+  position-anchor: --bell;
+  inset: auto;
+  top: anchor(bottom);
+  right: anchor(right);
+  margin: 0.5rem 0 0 0;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 0;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+}
+
+/* Browsers without CSS anchor positioning fall back to a fixed spot that
+   happens to sit right under the bell in this layout. */
+@supports not (position-anchor: --bell) {
+  .panel {
+    position: fixed;
+    inset: auto;
+    top: 3.6rem;
+    right: 1.25rem;
+    margin: 0;
+  }
+}
+
+.panel__title {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.task-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.task:last-child { border-bottom: none; }
+
+.task__name { font-size: 0.92rem; }
+
+.task__meta { display: block; color: var(--muted); font-size: 0.75rem; }
+
+.empty {
+  padding: 1.25rem 1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+/* --- board (App C) -------------------------------------------------------- */
+
+.board {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.board th {
+  text-align: left;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.board td {
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.92rem;
+}
+
+.board tr:last-child td { border-bottom: none; }
+
+.pill {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.hint {
+  margin-top: 1.5rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}

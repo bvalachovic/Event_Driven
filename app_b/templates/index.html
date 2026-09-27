@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>App B &middot; Notifications</title>
+  <link rel="stylesheet" href="/static/app.css">
+  {# htmx 4 defaults to fetch mode 'same-origin', which makes the browser refuse
+     any request to another origin before it is even sent. The bell stream lives
+     on the notifier (localhost:8003), not on App B (localhost:8002), so this
+     page opts in to 'cors'. The notifier's CORS middleware then decides whether
+     App B may read the response. htmx only allows this page-wide, and only
+     from a meta tag read when the script loads, so it must come before it. #}
+  <meta name="htmx-config" content="mode:cors">
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/htmx.min.js"></script>
+  {# In htmx 4 an extension is active as soon as its script loads. There is no
+     hx-ext="sse" attribute any more. #}
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/ext/hx-sse.min.js"></script>
+</head>
+<body>
+  <nav class="nav">
+    <span class="nav__brand">App B</span>
+    <div class="nav__right">
+      <span class="nav__who">Signed in as {{ current_user_name }}</span>
+
+      {#
+        The only event-driven element on the page.
+
+        hx-sse:connect opens a stream to the notifier -- a different service,
+        on a different port, which App B's backend never talks to. Every
+        message on that stream is a complete bell fragment, and an *unnamed*
+        SSE message is swapped straight into this element. htmx 4 removed
+        sse-swap; whole fragments are the idiom now, which suits us: the
+        notifier is the only thing that decides what the bell looks like.
+      #}
+      <div id="bell-slot"
+           hx-sse:connect="{{ stream_url }}"
+           hx-target="this"
+           hx-swap="innerHTML">{{ initial_bell | safe }}</div>
+    </div>
+  </nav>
+
+  {#
+    The dropdown lives OUTSIDE #bell-slot on purpose. If it were inside, every
+    bell update would destroy and recreate it, closing the panel under the
+    user's cursor whenever anyone assigned a task.
+
+    It is a native popover: the button carries popovertarget, the browser
+    handles open and close, and there is no JavaScript. The list is loaded
+    when the popover opens -- the `toggle` event fires with newState 'open'
+    or 'closed', and htmx trigger filters put the event's properties directly
+    in scope, so the filter reads `newState`, not `event.newState`.
+  #}
+  <div id="task-panel" class="panel" popover
+       hx-get="/tasks-panel"
+       hx-trigger="toggle[newState=='open']"
+       hx-target="#task-panel-body"
+       hx-swap="innerHTML">
+    <p class="panel__title">Your open tasks</p>
+    <div id="task-panel-body">
+      <p class="empty">Loading&hellip;</p>
+    </div>
+  </div>
+
+  <main class="page">
+    <h1>Notifications</h1>
+    <p class="subtitle">
+      The bell above is not updated by this page. It is drawn by the notifier,
+      which builds its count by consuming the <code>tasks</code> topic, and
+      pushes a new bell over SSE whenever that count changes.
+    </p>
+
+    <div class="card">
+      <p style="margin-top:0">Try it:</p>
+      <ol style="margin:0; padding-left:1.1rem; color:var(--muted)">
+        <li>Assign a task in <a href="http://localhost:8001" target="_blank">App A</a> and watch the bell turn gold.</li>
+        <li>Click the bell to list your open tasks, then mark one done.</li>
+        <li>The row vanishes immediately; the badge drops a beat later, once the event has been through Kafka.</li>
+      </ol>
+    </div>
+
+    <p class="hint">
+      Also open the <a href="http://localhost:8004" target="_blank">open tasks board</a>
+      and the <a href="http://localhost:8080" target="_blank">Kafka UI</a>.
+    </p>
+  </main>
+</body>
+</html>

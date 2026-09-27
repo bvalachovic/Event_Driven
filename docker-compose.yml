@@ -1,0 +1,173 @@
+# Everything needed for the demo. One broker, one topic, five small services.
+#
+# Inside this network, services reach the broker at kafka:9092.
+# From your host (CLI tools, scripts) it is localhost:29092.
+
+name: eda-demo
+
+services:
+  # ---------------------------------------------------------------------------
+  # Kafka, single node, KRaft mode (no ZooKeeper). The same process is both the
+  # broker and the controller, which is why KAFKA_PROCESS_ROLES lists both.
+  # ---------------------------------------------------------------------------
+  kafka:
+    image: apache/kafka:4.1.0
+    container_name: eda-kafka
+    ports:
+      - "29092:29092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      # Three listeners: one for other containers, one for the KRaft controller
+      # quorum, one for tools running on your host machine.
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093,EXTERNAL://0.0.0.0:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      # Don't make consumers wait to join a group; makes restarts feel instant.
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Keep every message forever, so replaying from the beginning always works.
+      KAFKA_LOG_RETENTION_MS: -1
+      # We create the `tasks` topic explicitly (see kafka-init) so that its
+      # partition count and retention are deliberate rather than accidental.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 15s
+
+  # ---------------------------------------------------------------------------
+  # Creates the `tasks` topic, then exits. Runs once per `docker compose up`.
+  # `--if-not-exists` makes it safe to re-run.
+  # ---------------------------------------------------------------------------
+  kafka-init:
+    image: apache/kafka:4.1.0
+    container_name: eda-kafka-init
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -e
+        /opt/kafka/bin/kafka-topics.sh \
+          --bootstrap-server kafka:9092 \
+          --create --if-not-exists \
+          --topic tasks \
+          --partitions 3 \
+          --replication-factor 1 \
+          --config retention.ms=-1
+        echo "--- topic ready ---"
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --describe --topic tasks
+
+  # ---------------------------------------------------------------------------
+  # Optional: browse topics, partitions and message payloads at localhost:8080.
+  # ---------------------------------------------------------------------------
+  kafka-ui:
+    image: kafbat/kafka-ui:latest
+    container_name: eda-kafka-ui
+    ports:
+      - "8080:8080"
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_CLUSTERS_0_NAME: eda-demo
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      DYNAMIC_CONFIG_ENABLED: "true"
+
+  # ---------------------------------------------------------------------------
+  # App 3: the API. The ONLY Kafka producer in the system.
+  # ---------------------------------------------------------------------------
+  api:
+    build: .
+    container_name: eda-api
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    volumes:
+      # Bind-mounted so you can open tasks.json on the host and watch it change.
+      - ./api/data:/app/api/data
+
+  # ---------------------------------------------------------------------------
+  # App A: assign a task. Viewed as Person 1. Talks only to the API.
+  # ---------------------------------------------------------------------------
+  app-a:
+    build: .
+    container_name: eda-app-a
+    command: uvicorn app_a.main:app --host 0.0.0.0 --port 8001
+    ports:
+      - "8001:8001"
+    depends_on:
+      - api
+    environment:
+      API_BASE_URL: http://api:8000
+      CURRENT_USER: person1
+
+  # ---------------------------------------------------------------------------
+  # App B: nav bar with the bell. Viewed as Person 2.
+  # NOTIFIER_PUBLIC_URL is the URL the *browser* uses, not the container URL,
+  # because the SSE connection is opened by the browser.
+  # ---------------------------------------------------------------------------
+  app-b:
+    build: .
+    container_name: eda-app-b
+    command: uvicorn app_b.main:app --host 0.0.0.0 --port 8002
+    ports:
+      - "8002:8002"
+    depends_on:
+      - api
+      - notifier
+    environment:
+      API_BASE_URL: http://api:8000
+      CURRENT_USER: person2
+      NOTIFIER_PUBLIC_URL: http://localhost:8003
+
+  # ---------------------------------------------------------------------------
+  # Notifier: consumer group "notifier". Owns the bell.
+  # ---------------------------------------------------------------------------
+  notifier:
+    build: .
+    container_name: eda-notifier
+    command: uvicorn notifier.main:app --host 0.0.0.0 --port 8003
+    ports:
+      - "8003:8003"
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      ALLOWED_ORIGIN: http://localhost:8002
+
+  # ---------------------------------------------------------------------------
+  # Phase 2. App C: consumer group "task-board". Added without touching
+  # anything above it. It never calls the API -- the topic is its only input.
+  # ---------------------------------------------------------------------------
+  app-c:
+    build: .
+    container_name: eda-app-c
+    command: uvicorn app_c.main:app --host 0.0.0.0 --port 8004
+    ports:
+      - "8004:8004"
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+
+volumes:
+  kafka-data:

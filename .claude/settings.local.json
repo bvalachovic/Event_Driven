@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(docker --version)",
+      "PowerShell(docker compose version)",
+      "PowerShell(docker info --format '{{.ServerVersion}}')",
+      "PowerShell($paths = @\\(\"$env:ProgramFiles\\\\Docker\\\\Docker\\\\resources\\\\bin\\\\docker.exe\", \"$env:ProgramFiles\\\\Docker\\\\Docker\\\\Docker Desktop.exe\", \"$env:LOCALAPPDATA\\\\Docker\\\\wsl\"\\); foreach \\($p in $paths\\) { \"{0} -> {1}\" -f $p, \\(Test-Path $p\\) }; \"--- wsl ---\"; try { wsl -l -v } catch { \"no wsl\" })",
+      "WebFetch(domain:four.htmx.org)",
+      "PowerShell(foreach \\($c in 'python','py','java','podman','docker-compose','winget'\\) { $r = Get-Command $c -ErrorAction SilentlyContinue; if \\($r\\) { \"{0}: {1}\" -f $c, $r.Source } else { \"{0}: NOT FOUND\" -f $c } })",
+      "WebFetch(domain:registry.npmjs.org)",
+      "PowerShell($out = \"$env:TEMP\\\\hx-sse.js\"; Invoke-WebRequest -Uri 'https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/ext/hx-sse.js' -OutFile $out -UseBasicParsing; \"bytes: \" + \\(Get-Item $out\\).Length; Get-Content $out -Raw)",
+      "WebFetch(domain:cdn.jsdelivr.net)",
+      "PowerShell(foreach \\($p in 'fastapi','uvicorn','aiokafka','sse-starlette','jinja2','httpx','pydantic','python-multipart'\\) { try { $j = Invoke-RestMethod \"https://pypi.org/pypi/$p/json\"; $py = $j.info.requires_python; \"{0}=={1}   \\(requires_python: {2}\\)\" -f $p, $j.info.version, $py } catch { \"$p : ERR\" } })",
+      "PowerShell($env:Path = [Environment]::GetEnvironmentVariable\\('Path','Machine'\\) + ';' + [Environment]::GetEnvironmentVariable\\('Path','User'\\); docker version --format '{{.Server.Version}}'; docker compose version)",
+      "PowerShell($o=\"$env:TEMP\\\\htmx4.js\"; Invoke-WebRequest 'https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/htmx.js' -OutFile $o -UseBasicParsing; Select-String -Path $o -Pattern 'eventFilter|maybeFilterEvent|new Function','closest ','from:' -AllMatches | Select-Object -First 25 LineNumber,Line)",
+      "PowerShell($o=\"$env:TEMP\\\\htmx4.js\"; Get-Content $o | Select-Object -Skip 880 -First 60 | ForEach-Object -Begin {$i=880} -Process { \"{0}: {1}\" -f \\(++$i\\), $_ })",
+      "PowerShell($o=\"$env:TEMP\\\\htmx4.js\"; Select-String -Path $o -Pattern '#executeJavaScript\\\\\\(|filter' -AllMatches | Select-Object LineNumber,Line | Format-Table -Wrap -AutoSize)",
+      "PowerShell($o=\"$env:TEMP\\\\htmx4.js\"; Get-Content $o | Select-Object -Skip 792 -First 22 | ForEach-Object -Begin {$i=792} -Process { \"{0}: {1}\" -f \\(++$i\\), $_ }; \"---- extractFilter ----\"; Get-Content $o | Select-Object -Skip 852 -First 12 | ForEach-Object -Begin {$i=852} -Process { \"{0}: {1}\" -f \\(++$i\\), $_ })",
+      "PowerShell($o=\"$env:TEMP\\\\htmx4.js\"; \"=== swapEmpty ===\"; Select-String -Path $o -Pattern 'swapEmpty' -AllMatches | Select-Object LineNumber,Line | Format-Table -Wrap -AutoSize; \"=== swap styles ===\"; Select-String -Path $o -Pattern \"'delete'|\\\\\"delete\\\\\"|outerHTML\" -AllMatches | Select-Object -First 12 LineNumber,Line | Format-Table -Wrap -AutoSize)"
+    ]
+  }
+}

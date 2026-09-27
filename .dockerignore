@@ -1,0 +1,7 @@
+.git
+plan
+README.md
+**/__pycache__
+**/*.pyc
+.venv
+api/data/tasks.json
