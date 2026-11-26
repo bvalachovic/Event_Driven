@@ -1,5 +1,7 @@
 # Event-driven architecture, in the smallest form that still teaches something
 
+![App A and App B side by side](appA_appB.png)
+
 Person 1 assigns a task in **App A**. Person 2's bell in **App B** turns gold.
 A board in **App C** grows a row. App A never heard of App B or App C, and the
 service that published the event never heard of any of them.
